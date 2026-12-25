@@ -82,6 +82,7 @@ function pintarControl(id: string, foco: boolean) {
     const contador = $(':scope > .contador', caja)!;
     const salida = $('output', contador)!;
     const estabaOculto = contador.hidden;
+    if (salida.textContent !== String(n) && foco) saltar(salida);
     salida.textContent = String(n);
     sumar.hidden = n > 0;
     contador.hidden = n === 0;
@@ -96,6 +97,18 @@ function pintarControl(id: string, foco: boolean) {
 
 const lista = $('#boleto-items')!;
 const vacio = $('#boleto-vacio')!;
+
+let idsAntes = new Set<string>();
+let cantAntes: Record<string, number> = {};
+let totalAntes = '';
+let arrancado = false;
+
+function saltar(el: Element | null) {
+  if (!el) return;
+  el.classList.remove('salta');
+  void (el as HTMLElement).offsetWidth;
+  el.classList.add('salta');
+}
 
 function pintarBoleto() {
   const ids = Object.keys(cantidades);
@@ -123,7 +136,14 @@ function pintarBoleto() {
     li.querySelector('[data-restar]')!.setAttribute('aria-label', `Sacar una ${it.nombre}`);
     li.querySelector('[data-sumar]')!.setAttribute('aria-label', `Sumar otra ${it.nombre}`);
     lista.append(li);
+    if (arrancado && !idsAntes.has(id)) li.classList.add('imprime');
+    else if (arrancado && cantAntes[id] !== n) {
+      saltar(li.querySelector('output'));
+      saltar(li.querySelector('.precio'));
+    }
   }
+  idsAntes = new Set(ids);
+  cantAntes = { ...cantidades };
   lista.hidden = ids.length === 0;
   vacio.hidden = ids.length > 0;
 
@@ -131,7 +151,10 @@ function pintarBoleto() {
   const env = costoEnvio();
   $('#subtotal')!.textContent = pesos(sub);
   $('#envio')!.textContent = env === 0 ? (entrega() === 'retiro' ? 'Retirás vos' : 'Sin cargo') : pesos(env);
-  $('#total')!.textContent = pesos(sub + (sub > 0 ? env : 0));
+  const total = pesos(sub + (sub > 0 ? env : 0));
+  $('#total')!.textContent = total;
+  if (arrancado && total !== totalAntes) saltar($('#total'));
+  totalAntes = total;
 }
 
 const barra = $('#barra-boleto')!;
@@ -168,11 +191,43 @@ function pintar(id?: string, sumo = false) {
   if (unidades() > 0) $('#error-items')!.hidden = true;
 }
 
+// Un boletito viaja desde el botón hasta la barra del pedido
+function volar(a: DOMRect) {
+  if (reducido.matches || boletoVisible || barra.dataset.visible !== 'true') return;
+  const b = $('.barra-cuenta', barra)!.getBoundingClientRect();
+  if (!a.width || !b.width) return;
+  const chip = document.createElement('span');
+  chip.className = 'boletito';
+  chip.setAttribute('aria-hidden', 'true');
+  document.body.append(chip);
+  const x0 = a.left + a.width / 2 - 19;
+  const y0 = a.top + a.height / 2 - 12;
+  const x1 = b.left + b.width / 2 - 19;
+  // La barra puede estar subiendo recién: apuntamos a donde termina, no a donde está
+  const y1 = window.innerHeight - 12 - barra.offsetHeight / 2 - 12;
+  const alto = Math.min(y0, y1) - 80;
+  const anim = chip.animate(
+    [
+      { transform: `translate(${x0}px, ${y0}px) rotate(-8deg) scale(0.6)`, opacity: 0 },
+      { transform: `translate(${x0}px, ${y0 - 24}px) rotate(-4deg) scale(1)`, opacity: 1, offset: 0.15 },
+      { transform: `translate(${(x0 + x1) / 2}px, ${alto}px) rotate(10deg) scale(1)`, opacity: 1, offset: 0.55 },
+      { transform: `translate(${x1}px, ${y1}px) rotate(0deg) scale(0.5)`, opacity: 0.2 },
+    ],
+    { duration: 640, easing: 'cubic-bezier(0.45, 0, 0.2, 1)' },
+  );
+  anim.onfinish = anim.oncancel = () => chip.remove();
+}
+
 document.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLButtonElement>('[data-sumar],[data-restar]');
   if (!b) return;
-  if (b.dataset.sumar) cambiar(b.dataset.sumar, 1);
-  else if (b.dataset.restar) cambiar(b.dataset.restar, -1);
+  if (b.dataset.sumar) {
+    // Medimos antes de sumar: el botón se convierte en contador y deja de verse
+    const desde = b.getBoundingClientRect();
+    const enBoleto = !!b.closest('.boleto');
+    cambiar(b.dataset.sumar, 1);
+    if (!enBoleto) volar(desde);
+  } else if (b.dataset.restar) cambiar(b.dataset.restar, -1);
 });
 
 // La barra se esconde cuando el boleto ya está a la vista
@@ -203,15 +258,29 @@ function cargarFotos() {
   }
 }
 
+setTimeout(() => $('#ventanilla-marco')?.classList.remove('llegando'), 1400);
+
 function verLinea(id: string) {
   cargarFotos();
+  $('#ventanilla-marco')?.classList.remove('llegando');
   for (const c of chapas) {
     const activa = c.dataset.linea === id;
     c.dataset.activa = String(activa);
     c.querySelector('.chapa-elegir')!.setAttribute('aria-pressed', String(activa));
   }
+  const actual = fotos.find((f) => f.dataset.activa === 'true');
+  if (actual && actual.dataset.foto === id) return;
   for (const img of fotos) {
     const activa = img.dataset.foto === id;
+    if (img === actual) {
+      img.dataset.saliendo = 'true';
+      const limpiar = () => {
+        if (img.dataset.activa !== 'true') img.dataset.saliendo = 'false';
+      };
+      setTimeout(limpiar, reducido.matches ? 260 : 600);
+    } else if (!activa) {
+      img.dataset.saliendo = 'false';
+    }
     img.dataset.activa = String(activa);
     img.alt = activa ? img.dataset.alt || '' : '';
   }
@@ -339,6 +408,25 @@ if (reducido.matches || !('IntersectionObserver' in window)) {
   obs.observe(mapa);
 }
 
+for (const [sel, umbral] of [['#ramal', 0.35], ['#tablero', 0.5]] as const) {
+  const el = $(sel)!;
+  if (!('IntersectionObserver' in window)) {
+    el.classList.add('a-vista');
+    $('#ramal-foto')?.classList.add('a-vista');
+    continue;
+  }
+  const obs = new IntersectionObserver(
+    ([e]) => {
+      if (!e.isIntersecting) return;
+      el.classList.add('a-vista');
+      if (sel === '#ramal') $('#ramal-foto')!.classList.add('a-vista');
+      obs.disconnect();
+    },
+    { threshold: umbral },
+  );
+  obs.observe(el);
+}
+
 /* ---------------- Formulario ---------------- */
 
 form.addEventListener('change', (e) => {
@@ -402,3 +490,4 @@ for (const id of ['nombre', 'direccion']) {
 
 datosEnvio.hidden = entrega() !== 'envio';
 pintar();
+arrancado = true;

@@ -164,7 +164,11 @@ Chapas de esquina apenas redondeada (0.5rem), cartel de 0.75rem, ventanillas muy
 - **Ventanilla:** foto de la línea elegida dentro de un marco de goma negra y anillo de cromo pintado.
 - **Mapa de recorrido:** línea con paradas, costo y demora; la línea amarilla se dibuja al entrar en pantalla.
 - **Tablero de horario:** fondo de rodillo, días en mayúsculas condensadas, el día de hoy en amarillo.
-- **Boleto:** papel troquelado con número de serie, renglones con contador, totales y formulario; manda el pedido armado a WhatsApp.
+- **Boleto:** papel troquelado con número de serie, renglones con contador, totales y formulario; manda el pedido armado a WhatsApp. Cada renglón nuevo se imprime de arriba hacia abajo con un destello amarillo.
+- **Boletito:** al sumar desde la carta, un boleto chico viaja en arco del botón a la barra del pedido (640 ms). No aparece con movimiento reducido.
+
+### Movimiento
+Llegada: el cartel baja (720 ms), el título se descubre de abajo hacia arriba, las chapas se atornillan al caño una tras otra (80 ms entre cada una) y la foto sube como un cartel de tela. Al cambiar de línea, la foto nueva sube y tapa a la anterior (560 ms). El recorrido dibuja su línea y enciende las paradas en orden; la fila de hoy del horario gira como una paleta. Todo usa `cubic-bezier(0.16, 1, 0.3, 1)` y corre una sola vez. Con movimiento reducido no se desplaza nada: quedan fundidos y destellos de color.
 
 ## Do's and Don'ts
 

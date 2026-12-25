@@ -119,6 +119,21 @@
         "name": "recorrido",
         "value": "1400ms",
         "purpose": "Línea del mapa de envío."
+      },
+      {
+        "name": "llegada",
+        "value": "cartel 720ms, chapas 620ms con 80ms de escalonado, foto 900ms",
+        "purpose": "Secuencia de entrada de la parada."
+      },
+      {
+        "name": "boletito",
+        "value": "640ms cubic-bezier(0.45, 0, 0.2, 1)",
+        "purpose": "Producto que viaja al pedido."
+      },
+      {
+        "name": "imprime",
+        "value": "700ms",
+        "purpose": "Renglón nuevo del boleto."
       }
     ],
     "breakpoints": [
@@ -214,6 +229,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "420b498ad91257a48f67db50017e8746a1f1b091a711968c6324daa0c3583af5"
+    "digest": "92fe24fac3be6010bf6e425576f9c2f2396f3d82e1baae59241a46a4e0f7f7cc"
   }
 }

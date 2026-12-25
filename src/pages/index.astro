@@ -103,8 +103,8 @@ const charla = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="
 
         <ol class="chapas" aria-label="Carta de hamburguesas">
           {
-            lineas.map((l) => (
-              <li class="chapa" data-linea={l.id} data-activa={l.id === activa.id ? 'true' : 'false'}>
+            lineas.map((l, i) => (
+              <li class="chapa" style={`--i:${i}`} data-linea={l.id} data-activa={l.id === activa.id ? 'true' : 'false'}>
                 <span class="chapa-numero" aria-hidden="true">{l.numero}</span>
                 <div class="chapa-cuerpo">
                   <button class="chapa-elegir" type="button" data-ver={l.id} aria-controls="ventanilla" aria-pressed={l.id === activa.id ? 'true' : 'false'}>
@@ -134,7 +134,7 @@ const charla = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="
         </ol>
 
         <figure class="ventanilla" id="ventanilla">
-          <div class="ventanilla-marco">
+          <div class="ventanilla-marco llegando" id="ventanilla-marco">
             {
               lineas.map((l) => (
                 <img
@@ -163,7 +163,7 @@ const charla = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="
 
     <section class="ramal" id="ramal" aria-labelledby="titulo-ramal">
       <div class="envoltura ramal-grilla">
-        <div class="ramal-foto">
+        <div class="ramal-foto" id="ramal-foto">
           <img
             src={foto(delMes.foto, 960, 0.8)}
             srcset={srcset(delMes.foto, 0.8)}
@@ -236,8 +236,8 @@ const charla = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="
         </div>
         <ol class="mapa-linea" id="mapa-linea" style={`--paradas:${recorrido.length}`}>
           {
-            recorrido.map((p) => (
-              <li class="mapa-parada">
+            recorrido.map((p, i) => (
+              <li class="mapa-parada" style={`--i:${i}`}>
                 <span class="mapa-punto" aria-hidden="true" />
                 <h3>{p.nombre}</h3>
                 <span class="precio">{p.envio === 0 ? 'Sin cargo' : pesos(p.envio)}</span>
@@ -255,7 +255,7 @@ const charla = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="
 
     <section class="servicio" id="servicio" aria-labelledby="titulo-horario">
       <div class="envoltura servicio-grilla">
-        <div class="tablero">
+        <div class="tablero" id="tablero">
           <h2 id="titulo-horario">Horario de servicio</h2>
           <table>
             <caption class="visualmente-oculto">Horario de atención de Guaso, de lunes a domingo</caption>
