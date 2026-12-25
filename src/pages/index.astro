@@ -1,0 +1,413 @@
+---
+import Base from '../layouts/Base.astro';
+import {
+  local,
+  lineas,
+  delMes,
+  combinaciones,
+  recorrido,
+  horario,
+  dias,
+  pesos,
+} from '../data/guaso';
+
+const foto = (base: string, w: number, ratio: number) =>
+  `${base}?auto=format&fit=crop&w=${w}&h=${Math.round(w * ratio)}&q=68`;
+const srcset = (base: string, ratio: number, anchos = [480, 720, 960, 1280]) =>
+  anchos.map((w) => `${foto(base, w, ratio)} ${w}w`).join(', ');
+
+const activa = lineas[1];
+
+const barrios = ['Barrio Norte', 'Centro', 'Barrio Sur', 'Parque 9 de Julio', 'Yerba Buena', 'Desde Barrio Norte'];
+
+// Orden de lectura del horario: de lunes a domingo.
+const semana = [1, 2, 3, 4, 5, 6, 0].map((d) => {
+  const t = horario.find((h) => h.dia === d);
+  const hora = (s: string) => {
+    const [h, m] = s.split(':').map(Number);
+    return `${String(h % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  };
+  return { dia: d, nombre: dias[d], abre: t ? hora(t.abre) : null, cierra: t ? hora(t.cierra) : null };
+});
+
+const catalogo = Object.fromEntries(
+  [...lineas, delMes].map((l) => [l.id, { nombre: `${l.nombre}`, numero: l.numero, precio: l.precio }])
+    .concat(combinaciones.map((c) => [c.id, { nombre: c.nombre, numero: '', precio: c.precio }])),
+);
+const datos = {
+  catalogo,
+  recorrido: recorrido.map(({ id, nombre, envio, demora }) => ({ id, nombre, envio, demora })),
+  horario,
+  whatsapp: local.whatsapp,
+};
+
+const mas = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`;
+const menos = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14"/></svg>`;
+const charla = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 19.5l1.3-3.9A8 8 0 1 1 8.6 19z"/><path d="M9 10.5h6M9 13.5h4"/></svg>`;
+---
+
+<Base
+  title="Guaso · Hamburguesas a la plancha en Barrio Norte, Tucumán (demo)"
+  description="Smash burgers a la plancha en San Miguel de Tucumán. Elegí tu hamburguesa, armá el pedido y mandalo por WhatsApp. Sitio de demostración: el local no existe."
+>
+  <Fragment slot="head">
+    <link
+      rel="preload"
+      as="image"
+      imagesrcset={srcset(activa.foto, 1.1)}
+      imagesizes="(max-width: 60rem) 92vw, 40vw"
+      fetchpriority="high"
+    />
+  </Fragment>
+
+  <header class="chapa-frente">
+    <div class="cartel">
+      <div class="disco" aria-hidden="true">{local.linea}</div>
+      <a class="marca" href="#carta">
+        <span class="marca-nombre">{local.nombre}</span>
+        <span class="marca-bajada">{local.bajada}</span>
+      </a>
+      <p class="estado" id="estado" data-abierto="" aria-live="polite">Horario de servicio</p>
+      <div class="rodillo">
+        <span class="rodillo-rotulo" aria-hidden="true">Recorrido</span>
+        <div class="rodillo-ventana">
+          <ul class="rodillo-tela" id="rodillo" style={`--paradas:${barrios.length}`} aria-label="Barrios donde llevamos pedidos">
+            {barrios.map((b) => <li>{b}</li>)}
+          </ul>
+        </div>
+      </div>
+      <nav class="cartel-nav" aria-label="Secciones">
+        <ul>
+          <li><a href="#carta">Carta</a></li>
+          <li><a href="#ramal">Del mes</a></li>
+          <li><a href="#combinacion">Papas y bebidas</a></li>
+          <li><a href="#recorrido">Envíos</a></li>
+          <li><a href="#servicio">Horario</a></li>
+          <li><a href="#boleto">Tu pedido</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="parada" id="carta" aria-labelledby="titulo-carta">
+      <div class="envoltura parada-grilla">
+        <div class="parada-titulo">
+          <h1 id="titulo-carta">Smash a la plancha. <em>Elegí tu línea.</em></h1>
+          <p>
+            Cinco hamburguesas hechas a la vista en Barrio Norte. Sumalas y mandá el pedido por WhatsApp: retirás o te lo
+            llevamos.
+          </p>
+        </div>
+
+        <ol class="chapas" aria-label="Carta de hamburguesas">
+          {
+            lineas.map((l) => (
+              <li class="chapa" data-linea={l.id} data-activa={l.id === activa.id ? 'true' : 'false'}>
+                <span class="chapa-numero" aria-hidden="true">{l.numero}</span>
+                <div class="chapa-cuerpo">
+                  <button class="chapa-elegir" type="button" data-ver={l.id} aria-controls="ventanilla" aria-pressed={l.id === activa.id ? 'true' : 'false'}>
+                    <span class="chapa-nombre">
+                      <span><span class="visualmente-oculto">Línea {l.numero}: </span>{l.nombre}</span>
+                      {l.veggie && <span class="etiqueta">Vegetariana</span>}
+                    </span>
+                    <span class="chapa-detalle">{l.detalle}</span>
+                  </button>
+                </div>
+                <div class="chapa-lado">
+                  <span class="precio">{pesos(l.precio)}</span>
+                  <div data-control={l.id}>
+                    <button class="sumar" type="button" data-sumar={l.id} aria-label={`Sumar ${l.nombre} al pedido`}>
+                      <Fragment set:html={mas} />Sumar
+                    </button>
+                    <div class="contador" hidden role="group" aria-label={`Cantidad de ${l.nombre}`}>
+                      <button type="button" data-restar={l.id} aria-label={`Sacar una ${l.nombre}`}><Fragment set:html={menos} /></button>
+                      <output data-cantidad={l.id} aria-live="polite">0</output>
+                      <button type="button" data-sumar={l.id} aria-label={`Sumar otra ${l.nombre}`}><Fragment set:html={mas} /></button>
+                    </div>
+                  </div>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+
+        <figure class="ventanilla" id="ventanilla">
+          <div class="ventanilla-marco">
+            {
+              lineas.map((l) => (
+                <img
+                  data-foto={l.id}
+                  data-activa={l.id === activa.id ? 'true' : 'false'}
+                  {...(l.id === activa.id
+                    ? { src: foto(l.foto, 960, 1.1), srcset: srcset(l.foto, 1.1), fetchpriority: 'high' }
+                    : { 'data-srcset': srcset(l.foto, 1.1), 'data-src': foto(l.foto, 960, 1.1) })}
+                  sizes="(max-width: 60rem) 92vw, 40vw"
+                  alt={l.id === activa.id ? l.alt : ''}
+                  data-alt={l.alt}
+                  width="960"
+                  height="1056"
+                  decoding="async"
+                />
+              ))
+            }
+          </div>
+          <figcaption>
+            <strong id="ventanilla-nombre">Línea {activa.numero} · {activa.nombre}</strong>
+            <span class="marca-demo">Foto ilustrativa</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="ramal" id="ramal" aria-labelledby="titulo-ramal">
+      <div class="envoltura ramal-grilla">
+        <div class="ramal-foto">
+          <img
+            src={foto(delMes.foto, 960, 0.8)}
+            srcset={srcset(delMes.foto, 0.8)}
+            sizes="(max-width: 60rem) 92vw, 45vw"
+            alt={delMes.alt}
+            width="960"
+            height="768"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+        <div>
+          <p class="ramal-cartel"><span aria-hidden="true">E</span>Ramal especial de enero</p>
+          <h2 id="titulo-ramal">{delMes.nombre}</h2>
+          <p class="ramal-detalle">{delMes.detalle}</p>
+          <div class="ramal-accion">
+            <span class="precio">{pesos(delMes.precio)}</span>
+            <div data-control={delMes.id}>
+              <button class="sumar" type="button" data-sumar={delMes.id} aria-label={`Sumar ${delMes.nombre} al pedido`}>
+                <Fragment set:html={mas} />Sumar
+              </button>
+              <div class="contador" hidden role="group" aria-label={`Cantidad de ${delMes.nombre}`}>
+                <button type="button" data-restar={delMes.id} aria-label={`Sacar una ${delMes.nombre}`}><Fragment set:html={menos} /></button>
+                <output data-cantidad={delMes.id} aria-live="polite">0</output>
+                <button type="button" data-sumar={delMes.id} aria-label={`Sumar otra ${delMes.nombre}`}><Fragment set:html={mas} /></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="combinacion sobre-claro" id="combinacion" aria-labelledby="titulo-combinacion">
+      <div class="envoltura">
+        <div class="seccion-cabeza">
+          <h2 id="titulo-combinacion">Hacé combinación</h2>
+          <p>Papas, aros y algo para tomar. Se suman al mismo pedido.</p>
+        </div>
+        <ul class="lista-extras">
+          {
+            combinaciones.map((c) => (
+              <li class="extra">
+                <div>
+                  <h3>{c.nombre}</h3>
+                  <p>{c.detalle}</p>
+                </div>
+                <span class="precio">{pesos(c.precio)}</span>
+                <div data-control={c.id}>
+                  <button class="sumar" type="button" data-sumar={c.id} aria-label={`Sumar ${c.nombre} al pedido`}>
+                    <Fragment set:html={mas} />Sumar
+                  </button>
+                  <div class="contador" hidden role="group" aria-label={`Cantidad de ${c.nombre}`}>
+                    <button type="button" data-restar={c.id} aria-label={`Sacar ${c.nombre}`}><Fragment set:html={menos} /></button>
+                    <output data-cantidad={c.id} aria-live="polite">0</output>
+                    <button type="button" data-sumar={c.id} aria-label={`Sumar otra ${c.nombre}`}><Fragment set:html={mas} /></button>
+                  </div>
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <section class="recorrido" id="recorrido" aria-labelledby="titulo-recorrido">
+      <div class="envoltura">
+        <div class="seccion-cabeza">
+          <h2 id="titulo-recorrido">Recorrido de envío</h2>
+          <p>Salimos desde Barrio Norte con repartidores propios. El envío se cobra una vez por pedido.</p>
+        </div>
+        <ol class="mapa-linea" id="mapa-linea" style={`--paradas:${recorrido.length}`}>
+          {
+            recorrido.map((p) => (
+              <li class="mapa-parada">
+                <span class="mapa-punto" aria-hidden="true" />
+                <h3>{p.nombre}</h3>
+                <span class="precio">{p.envio === 0 ? 'Sin cargo' : pesos(p.envio)}</span>
+                <p>{p.demora}</p>
+              </li>
+            ))
+          }
+        </ol>
+        <p class="recorrido-nota">
+          ¿Tu barrio no está? Escribinos igual y te decimos si llegamos. Los tiempos son de un día normal: viernes y
+          sábado a la noche pueden estirarse.
+        </p>
+      </div>
+    </section>
+
+    <section class="servicio" id="servicio" aria-labelledby="titulo-horario">
+      <div class="envoltura servicio-grilla">
+        <div class="tablero">
+          <h2 id="titulo-horario">Horario de servicio</h2>
+          <table>
+            <caption class="visualmente-oculto">Horario de atención de Guaso, de lunes a domingo</caption>
+            <thead>
+              <tr><th scope="col">Día</th><th scope="col">Abre</th><th scope="col">Cierra</th></tr>
+            </thead>
+            <tbody>
+              {
+                semana.map((d) => (
+                  <tr data-dia={d.dia} data-hoy="false">
+                    <th scope="row">{d.nombre}</th>
+                    {d.abre ? (
+                      <>
+                        <td>{d.abre}</td>
+                        <td>{d.cierra}</td>
+                      </>
+                    ) : (
+                      <td colspan="2" class="sin-servicio">Sin servicio</td>
+                    )}
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="donde">
+          <h2>Dónde para</h2>
+          <address>
+            {local.direccion}<br />{local.barrio}
+          </address>
+          <p>
+            La plancha está a la vista: pedís en el mostrador o desde acá y retirás por la ventanilla sin hacer fila. Hay mesas
+            en la vereda.
+          </p>
+          <p>WhatsApp {local.whatsappVisible} · Instagram {local.instagram}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="boleto-seccion" id="boleto" aria-labelledby="titulo-boleto">
+      <div class="envoltura boleto-grilla">
+        <div class="boleto-intro">
+          <h2 id="titulo-boleto">Tu boleto</h2>
+          <p>Revisá el pedido, decinos cómo lo querés y lo mandamos armado a nuestro WhatsApp. Pagás al recibir o por transferencia.</p>
+        </div>
+
+        <form class="boleto" id="form-boleto" novalidate data-perforado="false">
+          <div class="boleto-cabeza">
+            <div>
+              <strong>Guaso 381</strong>
+              <span>{local.direccion}, Barrio Norte</span>
+            </div>
+            <p class="boleto-serie" aria-hidden="true">N.º <span id="serie">000000</span></p>
+          </div>
+
+          <ul class="boleto-items" id="boleto-items" aria-label="Lo que llevás"></ul>
+          <p class="boleto-vacio" id="boleto-vacio">
+            Todavía no subió nadie. <a href="#carta">Elegí una hamburguesa en la carta</a>.
+          </p>
+
+          <dl class="boleto-totales">
+            <dt>Subtotal</dt>
+            <dd id="subtotal">$0</dd>
+            <dt>Envío</dt>
+            <dd id="envio">Sin cargo</dd>
+            <dt class="total">Total</dt>
+            <dd class="total" id="total" aria-live="polite">$0</dd>
+          </dl>
+
+          <div class="campos">
+            <fieldset>
+              <legend>¿Cómo lo querés?</legend>
+              <div class="opciones">
+                <label class="opcion"><input type="radio" name="entrega" value="retiro" checked /><span>Paso a retirar</span></label>
+                <label class="opcion"><input type="radio" name="entrega" value="envio" /><span>Que me lo traigan</span></label>
+              </div>
+            </fieldset>
+
+            <div class="campos-par" id="datos-envio" hidden>
+              <div class="campo">
+                <label for="barrio">Barrio</label>
+                <select id="barrio" name="barrio">
+                  {recorrido.filter((p) => p.envio > 0).map((p) => <option value={p.id}>{p.nombre} · {pesos(p.envio)}</option>)}
+                </select>
+              </div>
+              <div class="campo">
+                <label for="direccion">Dirección</label>
+                <input id="direccion" name="direccion" autocomplete="street-address" aria-describedby="error-direccion" />
+                <p class="campo-error" id="error-direccion" hidden>Escribí calle y número para que el repartidor llegue.</p>
+              </div>
+            </div>
+
+            <div class="campos-par">
+              <div class="campo">
+                <label for="nombre">Tu nombre</label>
+                <input id="nombre" name="nombre" autocomplete="given-name" aria-describedby="error-nombre" />
+                <p class="campo-error" id="error-nombre" hidden>Poné tu nombre así sabemos de quién es el pedido.</p>
+              </div>
+              <div class="campo">
+                <label for="pago">Pago</label>
+                <select id="pago" name="pago">
+                  <option value="Efectivo">Efectivo</option>
+                  <option value="Transferencia">Transferencia</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="campo">
+              <label for="nota">Aclaraciones</label>
+              <textarea id="nota" name="nota" rows="2" aria-describedby="ayuda-nota"></textarea>
+              <p class="campo-ayuda" id="ayuda-nota">Por ejemplo: sin cebolla, timbre que no anda, cambio de $20.000.</p>
+            </div>
+
+            <p class="campo-error" id="error-items" hidden role="alert">Sumá al menos una cosa al pedido antes de mandarlo.</p>
+            <button class="mandar" type="submit"><Fragment set:html={charla} />Mandar pedido por WhatsApp</button>
+            <p class="boleto-aviso" id="boleto-aviso">Se abre WhatsApp con el pedido escrito. Lo mandás vos.</p>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <aside class="barra-boleto" id="barra-boleto" data-visible="false" aria-label="Resumen de tu pedido">
+    <span class="barra-cuenta" aria-hidden="true"><span id="barra-cuenta">0</span></span>
+    <p class="barra-texto">
+      <strong id="barra-total">$0</strong>
+      <span id="barra-detalle">en tu boleto</span>
+    </p>
+    <a href="#boleto">Ver pedido</a>
+  </aside>
+
+  <footer class="pie">
+    <div class="envoltura">
+      <div class="pie-grilla">
+        <p class="pie-fin">Fin del<br />recorrido</p>
+        <div>
+          <h2>Dónde para</h2>
+          <address>{local.direccion}<br />{local.barrio}</address>
+        </div>
+        <div>
+          <h2>Pedidos</h2>
+          <p>WhatsApp {local.whatsappVisible}<br />Instagram {local.instagram}<br />Martes a domingo desde las 19:30</p>
+        </div>
+      </div>
+      <p class="pie-demo">
+        Guaso no existe: es un sitio de demostración hecho en Tucumán. Los precios, la dirección, el teléfono y el
+        horario son de mentira. Las fotos son de Unsplash y no muestran productos de ningún local.
+      </p>
+    </div>
+  </footer>
+
+  <script type="application/json" id="datos-guaso" set:html={JSON.stringify(datos)} />
+  <script>
+    import '../scripts/pedido.ts';
+  </script>
+</Base>
