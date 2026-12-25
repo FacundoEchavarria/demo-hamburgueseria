@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T21:57:40.948859Z",
+  "title": "Design System: Guaso",
+  "extensions": {
+    "colorMeta": {
+      "verde-colectivo": {
+        "role": "primary",
+        "displayName": "Verde colectivo"
+      },
+      "verde-hondo": {
+        "role": "primary",
+        "displayName": "Verde hondo"
+      },
+      "verde-claro": {
+        "role": "primary",
+        "displayName": "Verde claro"
+      },
+      "cromo": {
+        "role": "neutral",
+        "displayName": "Cromo pintado"
+      },
+      "esmalte": {
+        "role": "neutral",
+        "displayName": "Esmalte"
+      },
+      "papel": {
+        "role": "neutral",
+        "displayName": "Papel de boleto"
+      },
+      "linea-papel": {
+        "role": "neutral",
+        "displayName": "Línea de papel"
+      },
+      "amarillo-cartel": {
+        "role": "secondary",
+        "displayName": "Amarillo cartel"
+      },
+      "amarillo-hondo": {
+        "role": "secondary",
+        "displayName": "Amarillo hondo"
+      },
+      "rojo-freno": {
+        "role": "secondary",
+        "displayName": "Rojo freno"
+      },
+      "rojo-hondo": {
+        "role": "secondary",
+        "displayName": "Rojo hondo"
+      },
+      "tinta": {
+        "role": "neutral",
+        "displayName": "Tinta"
+      },
+      "tinta-suave": {
+        "role": "neutral",
+        "displayName": "Tinta suave"
+      },
+      "sobre-verde-2": {
+        "role": "neutral",
+        "displayName": "Texto secundario sobre verde"
+      },
+      "rodillo": {
+        "role": "neutral",
+        "displayName": "Rodillo"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Títulos de carta y secciones."
+      },
+      "marca": {
+        "displayName": "Marca",
+        "purpose": "Nombre en el cartel."
+      },
+      "titulo-chapa": {
+        "displayName": "Título de chapa",
+        "purpose": "Nombres de hamburguesas y extras."
+      },
+      "body": {
+        "displayName": "Texto",
+        "purpose": "Descripciones y notas."
+      },
+      "label": {
+        "displayName": "Rótulo",
+        "purpose": "Navegación y rótulos."
+      }
+    },
+    "shadows": [
+      {
+        "name": "chapa",
+        "value": "0 8px 18px -12px rgb(0 0 0 / 0.6)",
+        "purpose": "Chapa en reposo."
+      },
+      {
+        "name": "chapa-activa",
+        "value": "0 0 0 3px #f4c21b, 0 12px 24px -12px rgb(0 0 0 / 0.7)",
+        "purpose": "Chapa elegida."
+      },
+      {
+        "name": "boleto",
+        "value": "drop-shadow(0 18px 24px rgb(0 0 0 / 0.35))",
+        "purpose": "Boleto troquelado."
+      }
+    ],
+    "motion": [
+      {
+        "name": "salida",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Salida exponencial de todo movimiento."
+      },
+      {
+        "name": "rodillo",
+        "value": "520ms por paso, una pasada",
+        "purpose": "Cartel de tela del recorrido."
+      },
+      {
+        "name": "recorrido",
+        "value": "1400ms",
+        "purpose": "Línea del mapa de envío."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "chico",
+        "value": "40rem"
+      },
+      {
+        "name": "medio",
+        "value": "60rem"
+      },
+      {
+        "name": "ancho",
+        "value": "72rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón sumar",
+      "kind": "button",
+      "refersTo": "boton-sumar",
+      "description": "Suma un producto al boleto.",
+      "html": "<button class=\"ds-sumar\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg>Sumar</button>",
+      "css": ".ds-sumar{display:inline-flex;align-items:center;gap:.35rem;min-height:2.75rem;padding:0 1rem 0 .8rem;border:0;border-radius:999px;background:#c8321a;color:#fff;font:800 .95rem 'Sofia Sans',system-ui,sans-serif;cursor:pointer}.ds-sumar:hover{background:#a4260f}.ds-sumar:active{transform:scale(.96)}.ds-sumar:focus-visible{outline:3px solid #c8321a;outline-offset:3px}"
+    },
+    {
+      "name": "Contador",
+      "kind": "custom",
+      "refersTo": "contador",
+      "description": "Cantidad de un producto en el boleto.",
+      "html": "<div class=\"ds-contador\"><button aria-label=\"Sacar\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\"><path d=\"M5 12h14\"/></svg></button><output>2</output><button aria-label=\"Sumar\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button></div>",
+      "css": ".ds-contador{display:inline-flex;align-items:center;border-radius:999px;background:#121915;color:#fff;min-height:2.75rem}.ds-contador button{width:2.75rem;height:2.75rem;border:0;border-radius:50%;background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer}.ds-contador button:hover{background:rgb(255 255 255/.14)}.ds-contador button:focus-visible{outline:3px solid #f4c21b;outline-offset:2px}.ds-contador output{min-width:1.6rem;text-align:center;font:800 1.35rem 'Big Shoulders',sans-serif}"
+    },
+    {
+      "name": "Chapa de parada",
+      "kind": "card",
+      "refersTo": "chapa",
+      "description": "Una hamburguesa de la carta.",
+      "html": "<div class=\"ds-chapa\"><span class=\"ds-num\">2</span><div class=\"ds-cuerpo\"><strong>LA DOBLE</strong><span>Dos smash, doble cheddar, pepinos y cebolla.</span></div><span class=\"ds-precio\">$10.900</span></div>",
+      "css": ".ds-chapa{display:grid;grid-template-columns:4rem 1fr auto;align-items:stretch;background:#f1f4ef;color:#121915;border-radius:.5rem;box-shadow:0 8px 18px -12px rgb(0 0 0/.6);font-family:'Sofia Sans',sans-serif}.ds-chapa:hover{box-shadow:0 0 0 3px #f4c21b,0 12px 24px -12px rgb(0 0 0/.7)}.ds-num{display:grid;place-items:center;background:#f4c21b;border-radius:.5rem 0 0 .5rem;font:900 2.6rem 'Big Shoulders',sans-serif}.ds-cuerpo{padding:.6rem .9rem}.ds-cuerpo strong{display:block;font:800 1.5rem 'Big Shoulders',sans-serif}.ds-cuerpo span{font-size:.95rem;color:#3f4a44}.ds-precio{align-self:center;padding:0 .8rem;font:800 1.4rem 'Big Shoulders',sans-serif}"
+    },
+    {
+      "name": "Cartel de recorrido",
+      "kind": "nav",
+      "refersTo": "cartel",
+      "description": "Cabecera con línea, marca, estado y rodillo.",
+      "html": "<header class=\"ds-cartel\"><span class=\"ds-disco\">381</span><strong>GUASO</strong><span class=\"ds-rodillo\">DESDE BARRIO NORTE</span></header>",
+      "css": ".ds-cartel{display:grid;grid-template-columns:auto 1fr;gap:.5rem 1rem;align-items:center;background:#f4c21b;color:#121915;border-radius:.75rem;padding:1rem;box-shadow:inset 0 0 0 3px #e0ab00,0 0 0 4px #0b3125,0 0 0 6px #9fb6ab}.ds-disco{grid-row:span 2;width:4rem;height:4rem;border-radius:50%;display:grid;place-items:center;background:#c8321a;color:#fff;box-shadow:inset 0 0 0 3px #c8321a,inset 0 0 0 5px #fff;font:800 1.5rem 'Big Shoulders',sans-serif}.ds-cartel strong{font:900 3rem/0.8 'Big Shoulders',sans-serif}.ds-rodillo{background:#0d0f0e;color:#fff;border-radius:.4rem;padding:.4rem .9rem;font:700 1.3rem 'Big Shoulders',sans-serif;letter-spacing:.03em}"
+    },
+    {
+      "name": "Mandar por WhatsApp",
+      "kind": "button",
+      "refersTo": "mandar",
+      "description": "Envía el boleto armado.",
+      "html": "<button class=\"ds-mandar\">Mandar pedido por WhatsApp</button>",
+      "css": ".ds-mandar{width:100%;min-height:3.5rem;border:0;border-radius:999px;background:#c8321a;color:#fff;font:800 1.1rem 'Sofia Sans',sans-serif;cursor:pointer}.ds-mandar:hover{background:#a4260f}.ds-mandar:focus-visible{outline:3px solid #c8321a;outline-offset:3px}.ds-mandar:active{transform:scale(.98)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "La línea 381",
+    "overview": "Guaso se lee como un colectivo tucumano que reparte hamburguesas. La carrocería verde es el fondo de la página, el cartel de recorrido amarillo es la cabecera, la carta es una parada con chapas numeradas y el pedido es un boleto de papel troquelado. Cada pieza nueva tiene que poder nombrarse con algo del colectivo o la parada.\n\nSe rechaza la hamburguesería de fondo negro con foto gigante y botón \"pedí ya\", y también el minimalismo crema con una hamburguesa girando.",
+    "keyCharacteristics": [
+      "Pintura plana de carrocería: verde, franjas de esmalte, amarillo de cartel y rojo de freno, sin degradés que imiten metal o vidrio.",
+      "Letras condensadas de cartel en mayúsculas para todo lo que se lee de lejos; sans legible para lo demás.",
+      "Números grandes como en las chapas de parada y en el disco de línea.",
+      "Movimiento vertical y por pasos, como un cartel de tela que rueda."
+    ],
+    "rules": [
+      {
+        "name": "The Pintura Plana Rule",
+        "body": "Todo color es pintura de carrocería: plano, sin degradé, sin brillo falso. El único degradé permitido es la máscara que funde los bordes del rodillo.",
+        "section": "colors"
+      },
+      {
+        "name": "The Un Rojo Rule",
+        "body": "El rojo freno marca la acción (sumar, mandar) y el ramal especial; no se usa para decorar.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "**Do** nombrar cada pieza nueva con algo del colectivo o la parada (cartel, chapa, boleto, ramal, recorrido).",
+      "**Do** usar Big Shoulders para todo número y precio.",
+      "**Do** marcar precios y datos comerciales como de muestra mientras sea una demo."
+    ],
+    "donts": [
+      "**Don't** imitar cromo, vidrio o metal con degradés ni reflejos.",
+      "**Don't** poner rótulos chicos encima de los títulos; el rótulo va debajo o al costado.",
+      "**Don't** usar sombras duras desplazadas.",
+      "**Don't** usar logos ni marcas reales."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "420b498ad91257a48f67db50017e8746a1f1b091a711968c6324daa0c3583af5"
+  }
+}

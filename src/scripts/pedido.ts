@@ -311,9 +311,11 @@ function pintarHorario() {
     aviso.textContent = `${e.texto}. Podés mandarlo igual y lo preparamos apenas arranquemos.`;
     aviso.dataset.tono = 'cerrado';
   }
-  // El día de servicio cambia a las 6 de la mañana, no a la medianoche
+  // Pasada la medianoche, mientras siga el turno de ayer, el día marcado es el de ayer
   const { dia, min } = ahoraEnTucuman();
-  const diaServicio = min < 360 ? (dia + 6) % 7 : dia;
+  const ayer = datos.horario.find((t) => t.dia === (dia + 6) % 7);
+  const sigueAyer = ayer && aMin(ayer.cierra) > 1440 && min < aMin(ayer.cierra) - 1440;
+  const diaServicio = sigueAyer ? (dia + 6) % 7 : dia;
   for (const tr of $$('.tablero tbody tr')) tr.dataset.hoy = String(Number(tr.dataset.dia) === diaServicio);
 }
 pintarHorario();
