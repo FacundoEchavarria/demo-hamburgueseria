@@ -141,7 +141,7 @@ Paleta comprometida: el verde colectivo ocupa la mayor parte de la página y el 
 
 ## Layout
 
-Contenedor de 76rem con margen fluido. Ritmo vertical de sección `clamp(4rem, 9vw, 7.5rem)`. La carta usa dos columnas (chapas 1.3fr, ventanilla 1fr) desde 72rem; debajo de 60rem pasa a una columna con la ventanilla arriba en 5:2. En celular la navegación del cartel se desliza en horizontal y el boleto queda en una barra fija abajo.
+Contenedor de 76rem con margen fluido. Ritmo vertical de sección `clamp(4rem, 9vw, 7.5rem)`. La carta usa dos columnas (chapas 1.3fr, ventanilla 1fr) desde 72rem; debajo de 60rem pasa a una columna con la ventanilla arriba, apaisada (5:2, hasta 14rem de alto) y pegada al borde mientras pasan las chapas. En celular la navegación del cartel se desliza en horizontal y el boleto queda en una barra fija abajo.
 
 ## Elevation & Depth
 
@@ -158,13 +158,13 @@ Chapas de esquina apenas redondeada (0.5rem), cartel de 0.75rem, ventanillas muy
 
 ## Components
 
-- **Cartel de recorrido:** caja amarilla con disco rojo de línea, nombre, estado de servicio en pastilla negra y rodillo negro con barrios que rueda una sola vez al cargar.
+- **Cartel de recorrido:** caja amarilla con disco rojo de línea, nombre, estado de servicio en pastilla negra y rodillo negro que rueda una sola vez por los barrios y se queda en el envío mínimo.
 - **Chapa de parada:** número grande en bloque amarillo, nombre y detalle, precio y botón de sumar. Al elegirla se corre a la derecha con anillo amarillo.
 - **Botón sumar / contador:** pastilla roja con ícono +; al sumar se transforma en contador negro con − y +. Foco visible rojo sobre claro, amarillo sobre verde.
-- **Ventanilla:** foto de la línea elegida dentro de un marco de goma negra y anillo de cromo pintado.
+- **Ventanilla:** foto de la línea elegida dentro de un marco de goma negra y anillo de cromo pintado. En celular acompaña el recorrido: muestra la chapa que pasa por el medio de la pantalla, con su nombre en un cartelito negro. Cada foto tiene que mostrar lo que dice la chapa (cantidad de medallones, panceta, pepinos).
 - **Mapa de recorrido:** línea con paradas, costo y demora; la línea amarilla se dibuja al entrar en pantalla.
 - **Tablero de horario:** fondo de rodillo, días en mayúsculas condensadas, el día de hoy en amarillo.
-- **Boleto:** papel troquelado con número de serie, renglones con contador, totales y formulario; manda el pedido armado a WhatsApp. Cada renglón nuevo se imprime de arriba hacia abajo con un destello amarillo.
+- **Boleto:** papel troquelado con número de serie, renglones con contador, totales y formulario; manda el pedido armado a WhatsApp. El número no cambia mientras dure el pedido. Después de mandar aparece un recuadro con el enlace directo y la opción de vaciarlo. Cada renglón nuevo se imprime de arriba hacia abajo con un destello amarillo.
 - **Boletito:** al sumar desde la carta, un boleto chico viaja en arco del botón a la barra del pedido (640 ms). No aparece con movimiento reducido.
 
 ### Movimiento

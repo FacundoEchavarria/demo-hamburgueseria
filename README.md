@@ -11,14 +11,17 @@ Guaso es una línea de colectivo que reparte hamburguesas: la cabecera es el car
 - Carta de cinco hamburguesas, una del mes y acompañamientos, con botón de sumar y contador.
 - Boleto con subtotal, envío según el barrio, total, nombre, pago y aclaraciones. Arma el mensaje y abre WhatsApp (el número es de mentira).
 - Estado "en servicio / fuera de servicio" calculado con la hora de Tucumán, incluidos los turnos que pasan la medianoche.
-- El pedido sobrevive a una recarga (sessionStorage).
+- El pedido y los datos de entrega sobreviven a una recarga o a volver de WhatsApp (sessionStorage: se borran al cerrar la pestaña).
+- Fuera de horario, el mensaje avisa para cuándo es el pedido.
+- En celular, la foto queda pegada arriba y cambia con la chapa que se está leyendo.
+- Datos estructurados de restaurante y carta para buscadores (hoy con `noindex`, por ser una demo).
 - Accesible: navegación con teclado, foco visible, regiones en vivo para cantidades y total, movimiento reducido.
 
 ## Stack
 
 - [Astro](https://astro.build) 7, salida estática, un solo script chico para el pedido.
 - Big Shoulders y Sofia Sans variables, autohospedadas (solo el subconjunto latino).
-- Fotos desde el CDN de Unsplash con `srcset`; solo la foto de la línea elegida carga de entrada.
+- Fotos desde el CDN de Unsplash con `srcset`; recorte propio para celular; solo la foto de la línea elegida carga de entrada.
 
 ## Correr en local
 
@@ -33,6 +36,7 @@ npm run check    # revisa tipos y plantillas
 
 - `src/data/guaso.ts`: carta, precios, fotos, recorrido de envío, horario, WhatsApp y dirección.
 - `src/styles/global.css`: tokens de diseño.
+- `docs/auditoria-2026-12-26.md`: última auditoría y crítica, con lo que se corrigió.
 - `DESIGN.md`, `PRODUCT.md` y `.impeccable/`: sistema visual y producto, para seguir trabajando con Impeccable.
 
 ## Publicar
