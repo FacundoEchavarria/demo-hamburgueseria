@@ -1,0 +1,16 @@
+---
+// Botón "Sumar" que se convierte en contador. pedido.ts mantiene en sincronía todos los del mismo id.
+import { mas, menos } from './iconos';
+interface Props { id: string; nombre: string }
+const { id, nombre } = Astro.props;
+---
+<div data-control={id}>
+  <button class="sumar" type="button" data-sumar={id} aria-label={`Sumar ${nombre} al pedido`}>
+    <Fragment set:html={mas} />Sumar
+  </button>
+  <div class="contador" hidden role="group" aria-label={`Cantidad de ${nombre}`}>
+    <button type="button" data-restar={id} aria-label={`Sacar una unidad de ${nombre}`}><Fragment set:html={menos} /></button>
+    <span class="cantidad" data-cantidad={id}>0</span>
+    <button type="button" data-sumar={id} aria-label={`Sumar otra unidad de ${nombre}`}><Fragment set:html={mas} /></button>
+  </div>
+</div>

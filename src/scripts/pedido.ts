@@ -1,8 +1,9 @@
 // Pedido de Guaso: estado del boleto, ventanilla, rodillo, horario y mensaje de WhatsApp.
 
+import { mas, menos } from '../components/iconos';
+import { hora, pesos, type Parada, type Turno } from '../data/guaso';
+
 type Item = { nombre: string; numero: string; precio: number };
-type Parada = { id: string; nombre: string; envio: number; demora: string };
-type Turno = { dia: number; abre: string; cierra: string };
 type Datos = {
   catalogo: Record<string, Item>;
   recorrido: Parada[];
@@ -12,96 +13,89 @@ type Datos = {
 
 const datos: Datos = JSON.parse(document.getElementById('datos-guaso')!.textContent || '{}');
 const reducido = window.matchMedia('(prefers-reduced-motion: reduce)');
-const pesos = (n: number) => '$' + n.toLocaleString('es-AR');
 const $ = <T extends Element = HTMLElement>(s: string, raiz: ParentNode = document) => raiz.querySelector<T>(s);
 const $$ = <T extends Element = HTMLElement>(s: string, raiz: ParentNode = document) =>
   Array.from(raiz.querySelectorAll<T>(s));
 
-/* ---------------- Estado ---------------- */
+/* ---------------- Estado ----------------
+   El pedido y los datos de entrega viven en sessionStorage: sobreviven a una recarga o a
+   volver de WhatsApp, y se borran al cerrar la pestaña. */
 
-const CLAVE = 'guaso-boleto';
+const CLAVE = 'guaso-pedido';
+const TOPE = 20;
+const CAMPOS = ['entrega', 'barrio', 'direccion', 'nombre', 'pago', 'nota'] as const;
+type Guardado = { cantidades: Record<string, number>; serie: string; campos: Partial<Record<(typeof CAMPOS)[number], string>> };
+
+const nuevaSerie = () => String(Math.floor(100000 + Math.random() * 900000));
+
 let cantidades: Record<string, number> = {};
+let serie = nuevaSerie();
+let camposGuardados: Guardado['campos'] = {};
 try {
-  const guardado = JSON.parse(sessionStorage.getItem(CLAVE) || '{}');
-  for (const [id, n] of Object.entries(guardado)) {
-    if (datos.catalogo[id] && Number.isInteger(n) && (n as number) > 0) cantidades[id] = Math.min(n as number, 20);
+  const g: Partial<Guardado> = JSON.parse(sessionStorage.getItem(CLAVE) || '{}');
+  for (const [id, n] of Object.entries(g.cantidades ?? {})) {
+    if (Object.hasOwn(datos.catalogo, id) && Number.isInteger(n) && n > 0) cantidades[id] = Math.min(n, TOPE);
   }
+  if (/^\d{6}$/.test(g.serie ?? '')) serie = g.serie!;
+  camposGuardados = g.campos ?? {};
 } catch {
-  cantidades = {};
+  /* sin almacenamiento o con datos rotos: arrancamos de cero */
 }
 
-const serie = String(Math.floor(100000 + Math.random() * 900000));
-$('#serie')!.textContent = serie;
-
 function guardar() {
+  const campos: Guardado['campos'] = {};
+  const fd = new FormData(form);
+  for (const c of CAMPOS) campos[c] = String(fd.get(c) ?? '');
   try {
-    sessionStorage.setItem(CLAVE, JSON.stringify(cantidades));
+    sessionStorage.setItem(CLAVE, JSON.stringify({ cantidades, serie, campos } satisfies Guardado));
   } catch {
     /* sin almacenamiento: el pedido vive mientras la página esté abierta */
   }
 }
 
+// Una sola voz para lectores de pantalla: cantidad y total en un mensaje
+const avisoPedido = $('#aviso-pedido')!;
+const anunciar = (texto: string) => {
+  avisoPedido.textContent = texto;
+};
+
 function cambiar(id: string, delta: number) {
-  if (!datos.catalogo[id]) return;
+  const it = datos.catalogo[id];
+  if (!it) return;
   const antes = cantidades[id] || 0;
-  const ahora = Math.max(0, Math.min(20, antes + delta));
-  if (ahora === antes) return;
+  const ahora = Math.max(0, Math.min(TOPE, antes + delta));
+  if (ahora === antes) {
+    if (delta > 0) anunciar(`Hasta ${TOPE} por pedido. Si necesitás más, escribilo en las aclaraciones.`);
+    return;
+  }
   if (ahora === 0) delete cantidades[id];
   else cantidades[id] = ahora;
+  mandado.hidden = true;
   guardar();
   pintar(id, delta > 0);
+  anunciar(`${it.nombre}: ${ahora === 0 ? 'fuera del pedido' : ahora}. Total ${pesos(total())}.`);
 }
 
 const unidades = () => Object.values(cantidades).reduce((a, b) => a + b, 0);
 const subtotal = () =>
   Object.entries(cantidades).reduce((s, [id, n]) => s + datos.catalogo[id].precio * n, 0);
+const total = () => subtotal() + (unidades() > 0 ? costoEnvio() : 0);
 
 /* ---------------- Entrega ---------------- */
 
 const form = $<HTMLFormElement>('#form-boleto')!;
 const datosEnvio = $('#datos-envio')!;
 const selBarrio = $<HTMLSelectElement>('#barrio')!;
+const mandado = $('#mandado')!;
 
 function entrega(): 'retiro' | 'envio' {
   return (form.elements.namedItem('entrega') as RadioNodeList).value === 'envio' ? 'envio' : 'retiro';
 }
-function costoEnvio() {
-  if (entrega() === 'retiro') return 0;
-  return datos.recorrido.find((p) => p.id === selBarrio.value)?.envio ?? 0;
-}
+const destino = () =>
+  datos.recorrido.find((p) => (entrega() === 'retiro' ? p.envio === 0 : p.id === selBarrio.value)) ?? datos.recorrido[0];
+const costoEnvio = () => destino().envio;
 
 /* ---------------- Pintar ---------------- */
-
-const mas = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`;
-const menos = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14"/></svg>`;
-
-function pintarControl(id: string, foco: boolean) {
-  const n = cantidades[id] || 0;
-  for (const caja of $$(`[data-control="${id}"]`)) {
-    const sumar = $<HTMLButtonElement>(':scope > .sumar', caja)!;
-    const contador = $(':scope > .contador', caja)!;
-    const salida = $('output', contador)!;
-    const estabaOculto = contador.hidden;
-    if (salida.textContent !== String(n) && foco) saltar(salida);
-    salida.textContent = String(n);
-    sumar.hidden = n > 0;
-    contador.hidden = n === 0;
-    // Mantener el foco donde estaba la persona cuando el botón cambia
-    if (foco && document.activeElement === sumar && n > 0) {
-      $<HTMLButtonElement>('[data-sumar]', contador)!.focus();
-    } else if (!estabaOculto && n === 0 && caja.contains(document.activeElement)) {
-      sumar.focus();
-    }
-  }
-}
-
-const lista = $('#boleto-items')!;
-const vacio = $('#boleto-vacio')!;
-
-let idsAntes = new Set<string>();
-let cantAntes: Record<string, number> = {};
-let totalAntes = '';
-let arrancado = false;
 
 function saltar(el: Element | null) {
   if (!el) return;
@@ -110,51 +104,95 @@ function saltar(el: Element | null) {
   el.classList.add('salta');
 }
 
+// aria-disabled y no disabled: el botón conserva el foco y puede explicar el tope
+const marcarTope = (raiz: ParentNode, n: number) => {
+  for (const b of $$('.contador [data-sumar]', raiz)) b.setAttribute('aria-disabled', String(n >= TOPE));
+};
+
+function pintarControl(id: string, foco: boolean) {
+  const n = cantidades[id] || 0;
+  for (const caja of $$(`[data-control="${id}"]`)) {
+    const sumar = $<HTMLButtonElement>(':scope > .sumar', caja)!;
+    const contador = $(':scope > .contador', caja)!;
+    const salida = $('.cantidad', contador)!;
+    const conFoco = document.activeElement;
+    if (salida.textContent !== String(n) && foco) saltar(salida);
+    salida.textContent = String(n);
+    marcarTope(caja, n);
+    sumar.hidden = n > 0;
+    contador.hidden = n === 0;
+    // Mantener el foco donde estaba la persona cuando el botón cambia
+    if (conFoco === sumar && n > 0) $<HTMLButtonElement>('[data-sumar]', contador)!.focus();
+    else if (n === 0 && contador.contains(conFoco)) sumar.focus();
+  }
+}
+
+const lista = $('#boleto-items')!;
+const vacio = $('#boleto-vacio')!;
+let totalAntes = '';
+let arrancado = false;
+
+function crearRenglon(id: string) {
+  const it = datos.catalogo[id];
+  const li = document.createElement('li');
+  li.dataset.renglon = id;
+  li.innerHTML = `
+    <span class="item-nombre"><small></small></span>
+    <span class="precio"></span>
+    <div class="contador" role="group">
+      <button type="button" data-restar="${id}">${menos}</button>
+      <span class="cantidad"></span>
+      <button type="button" data-sumar="${id}">${mas}</button>
+    </div>`;
+  $('.item-nombre', li)!.prepend(it.nombre);
+  $('small', li)!.textContent = `${it.numero ? `Línea ${it.numero}` : 'Combinación'} · ${pesos(it.precio)} c/u`;
+  $('.contador', li)!.setAttribute('aria-label', `Cantidad de ${it.nombre}`);
+  $('[data-restar]', li)!.setAttribute('aria-label', `Sacar una unidad de ${it.nombre}`);
+  $('[data-sumar]', li)!.setAttribute('aria-label', `Sumar otra unidad de ${it.nombre}`);
+  return li;
+}
+
+// Actualiza renglón por renglón: el que ya está no se vuelve a crear, así no se pierde el foco
 function pintarBoleto() {
   const ids = Object.keys(cantidades);
-  lista.innerHTML = '';
-  for (const id of ids) {
-    const it = datos.catalogo[id];
-    const n = cantidades[id];
-    const li = document.createElement('li');
-    const linea = it.numero && /\d|E/.test(it.numero) ? `Línea ${it.numero}` : 'Combinación';
-    li.innerHTML = `
-      <span class="item-nombre"></span>
-      <span class="precio"></span>
-      <div class="contador" role="group">
-        <button type="button" data-restar="${id}">${menos}</button>
-        <output>${n}</output>
-        <button type="button" data-sumar="${id}">${mas}</button>
-      </div>`;
-    const nombre = li.querySelector('.item-nombre')!;
-    nombre.textContent = it.nombre;
-    const small = document.createElement('small');
-    small.textContent = `${linea} · ${pesos(it.precio)} c/u`;
-    nombre.append(small);
-    li.querySelector('.precio')!.textContent = pesos(it.precio * n);
-    li.querySelector('.contador')!.setAttribute('aria-label', `Cantidad de ${it.nombre}`);
-    li.querySelector('[data-restar]')!.setAttribute('aria-label', `Sacar una ${it.nombre}`);
-    li.querySelector('[data-sumar]')!.setAttribute('aria-label', `Sumar otra ${it.nombre}`);
-    lista.append(li);
-    if (arrancado && !idsAntes.has(id)) li.classList.add('imprime');
-    else if (arrancado && cantAntes[id] !== n) {
-      saltar(li.querySelector('output'));
-      saltar(li.querySelector('.precio'));
-    }
+  let focoPerdido = false;
+  for (const li of $$('[data-renglon]', lista)) {
+    if (cantidades[li.dataset.renglon!]) continue;
+    focoPerdido ||= li.contains(document.activeElement);
+    li.remove();
   }
-  idsAntes = new Set(ids);
-  cantAntes = { ...cantidades };
-  lista.hidden = ids.length === 0;
-  vacio.hidden = ids.length > 0;
+  for (const id of ids) {
+    const n = cantidades[id];
+    let li = $(`[data-renglon="${id}"]`, lista);
+    const nuevo = !li;
+    if (!li) {
+      li = crearRenglon(id);
+      lista.append(li);
+      if (arrancado) li.classList.add('imprime');
+    }
+    const cant = $('.cantidad', li)!;
+    const precio = $('.precio', li)!;
+    if (arrancado && !nuevo && cant.textContent !== String(n)) {
+      saltar(cant);
+      saltar(precio);
+    }
+    cant.textContent = String(n);
+    precio.textContent = pesos(datos.catalogo[id].precio * n);
+    marcarTope(li, n);
+  }
+  const hay = ids.length > 0;
+  lista.hidden = !hay;
+  vacio.hidden = hay;
+  $('#boleto-mas')!.hidden = !hay;
+  if (focoPerdido) $<HTMLElement>(hay ? '[data-restar]' : 'a', hay ? lista : vacio)?.focus();
 
-  const sub = subtotal();
-  const env = costoEnvio();
-  $('#subtotal')!.textContent = pesos(sub);
-  $('#envio')!.textContent = env === 0 ? (entrega() === 'retiro' ? 'Retirás vos' : 'Sin cargo') : pesos(env);
-  const total = pesos(sub + (sub > 0 ? env : 0));
-  $('#total')!.textContent = total;
-  if (arrancado && total !== totalAntes) saltar($('#total'));
-  totalAntes = total;
+  $('#subtotal')!.textContent = pesos(subtotal());
+  $('#envio')!.textContent = entrega() === 'retiro' ? 'Retirás vos' : pesos(costoEnvio());
+  $('#demora')!.textContent = destino().demora;
+  const t = pesos(total());
+  $('#total')!.textContent = t;
+  if (arrancado && t !== totalAntes) saltar($('#total'));
+  totalAntes = t;
 }
 
 const barra = $('#barra-boleto')!;
@@ -164,11 +202,7 @@ let boletoVisible = false;
 function pintarBarra(salta: boolean) {
   const u = unidades();
   barraCuenta.textContent = String(u);
-  if (salta) {
-    barraCuenta.classList.remove('salta');
-    void barraCuenta.offsetWidth;
-    barraCuenta.classList.add('salta');
-  }
+  if (salta) saltar(barraCuenta);
   $('#barra-total')!.textContent = pesos(subtotal());
   $('#barra-detalle')!.textContent = u === 1 ? '1 cosa en tu boleto' : `${u} cosas en tu boleto`;
   const visible = u > 0 && !boletoVisible;
@@ -186,7 +220,6 @@ function pintar(id?: string, sumo = false) {
     form.dataset.perforado = 'false';
     void form.offsetWidth;
     form.dataset.perforado = 'true';
-    $('#serie')!.textContent = String(Number(serie) + unidades()).padStart(6, '0');
   }
   if (unidades() > 0) $('#error-items')!.hidden = true;
 }
@@ -226,7 +259,10 @@ document.addEventListener('click', (e) => {
     const desde = b.getBoundingClientRect();
     const enBoleto = !!b.closest('.boleto');
     cambiar(b.dataset.sumar, 1);
-    if (!enBoleto) volar(desde);
+    if (!enBoleto) {
+      volar(desde);
+      if (b.closest('.chapa')) verLinea(b.dataset.sumar);
+    }
   } else if (b.dataset.restar) cambiar(b.dataset.restar, -1);
 });
 
@@ -249,12 +285,10 @@ let fotosCargadas = false;
 function cargarFotos() {
   if (fotosCargadas) return;
   fotosCargadas = true;
-  for (const img of fotos) {
-    if (img.dataset.srcset) {
-      img.srcset = img.dataset.srcset;
-      img.src = img.dataset.src!;
-      delete img.dataset.srcset;
-    }
+  for (const el of $$<HTMLSourceElement | HTMLImageElement>('.ventanilla-marco [data-srcset]')) {
+    el.srcset = el.dataset.srcset!;
+    if (el instanceof HTMLImageElement) el.src = el.dataset.src!;
+    delete el.dataset.srcset;
   }
 }
 
@@ -295,9 +329,26 @@ for (const c of chapas) {
     if ((e as PointerEvent).pointerType === 'mouse') verLinea(id);
   });
 }
-const precargar = () => cargarFotos();
-if ('requestIdleCallback' in window) requestIdleCallback(precargar, { timeout: 4000 });
-else setTimeout(precargar, 2500);
+// Las demás fotos se piden cuando la página ya cargó; con ahorro de datos, recién al usarlas
+const ahorro = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+if (!ahorro) {
+  if ('requestIdleCallback' in window) requestIdleCallback(cargarFotos, { timeout: 4000 });
+  else setTimeout(cargarFotos, 2500);
+}
+
+// En celular la ventanilla viaja pegada arriba: muestra la chapa que pasa por el medio de la pantalla
+const angosto = window.matchMedia('(max-width: 60rem)');
+if ('IntersectionObserver' in window) {
+  const paso = new IntersectionObserver(
+    (es) => {
+      if (!angosto.matches || window.scrollY === 0) return;
+      const e = es.find((x) => x.isIntersecting);
+      if (e) verLinea((e.target as HTMLElement).dataset.linea!);
+    },
+    { rootMargin: '-55% 0px -44% 0px' },
+  );
+  for (const c of chapas) paso.observe(c);
+}
 
 /* ---------------- Rodillo ---------------- */
 
@@ -324,11 +375,6 @@ const aMin = (s: string) => {
   const [h, m] = s.split(':').map(Number);
   return h * 60 + m;
 };
-const hhmm = (min: number) => {
-  const h = Math.floor(min / 60) % 24;
-  return `${String(h).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
-};
-
 function ahoraEnTucuman() {
   const partes = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Argentina/Tucuman',
@@ -342,26 +388,27 @@ function ahoraEnTucuman() {
   return { dia, min: Number(v('hour')) * 60 + Number(v('minute')) };
 }
 
-type Estado = { abierto: boolean; texto: string };
+type Estado = { abierto: boolean; texto: string; abre?: string };
+const cerrado = (abre: string): Estado => ({ abierto: false, texto: `Fuera de servicio · abre ${abre}`, abre });
 function estadoServicio(): Estado {
   const { dia, min } = ahoraEnTucuman();
   const hoy = datos.horario.find((t) => t.dia === dia);
   const ayer = datos.horario.find((t) => t.dia === (dia + 6) % 7);
   // Turno de ayer que sigue pasada la medianoche
   if (ayer && aMin(ayer.cierra) > 1440 && min < aMin(ayer.cierra) - 1440) {
-    return { abierto: true, texto: `En servicio hasta las ${hhmm(aMin(ayer.cierra))}` };
+    return { abierto: true, texto: `En servicio hasta las ${hora(ayer.cierra)}` };
   }
   if (hoy && min >= aMin(hoy.abre) && min < aMin(hoy.cierra)) {
-    return { abierto: true, texto: `En servicio hasta las ${hhmm(aMin(hoy.cierra))}` };
+    return { abierto: true, texto: `En servicio hasta las ${hora(hoy.cierra)}` };
   }
   if (hoy && min < aMin(hoy.abre)) {
-    return { abierto: false, texto: `Fuera de servicio · abre hoy a las ${hoy.abre}` };
+    return cerrado(`hoy a las ${hoy.abre}`);
   }
   for (let k = 1; k <= 7; k++) {
     const t = datos.horario.find((h) => h.dia === (dia + k) % 7);
     if (t) {
       const cuando = k === 1 ? 'mañana' : ['el domingo', 'el lunes', 'el martes', 'el miércoles', 'el jueves', 'el viernes', 'el sábado'][t.dia];
-      return { abierto: false, texto: `Fuera de servicio · abre ${cuando} a las ${t.abre}` };
+      return cerrado(`${cuando} a las ${t.abre}`);
     }
   }
   return { abierto: false, texto: 'Fuera de servicio' };
@@ -370,7 +417,7 @@ function estadoServicio(): Estado {
 function pintarHorario() {
   const e = estadoServicio();
   const pastilla = $('#estado')!;
-  pastilla.textContent = e.texto;
+  if (pastilla.textContent !== e.texto) pastilla.textContent = e.texto;
   pastilla.dataset.abierto = String(e.abierto);
   const aviso = $('#boleto-aviso')!;
   if (e.abierto) {
@@ -429,65 +476,103 @@ for (const [sel, umbral] of [['#ramal', 0.35], ['#tablero', 0.5]] as const) {
 
 /* ---------------- Formulario ---------------- */
 
+const campo = <T extends HTMLElement = HTMLInputElement>(id: string) => $<T>('#' + id)!;
+
+for (const [nombre, valor] of Object.entries(camposGuardados)) {
+  const c = form.elements.namedItem(nombre) as RadioNodeList | HTMLInputElement | null;
+  if (!c || !valor) continue;
+  const antes = c.value;
+  c.value = valor;
+  // Un valor que ya no existe (un barrio que se sacó del recorrido) deja el campo como estaba
+  if (c instanceof HTMLSelectElement && c.selectedIndex < 0) (c as HTMLSelectElement).value = antes;
+}
+
+form.addEventListener('input', guardar);
 form.addEventListener('change', (e) => {
-  const t = e.target as HTMLInputElement;
-  if (t.name === 'entrega') datosEnvio.hidden = entrega() !== 'envio';
+  const { name } = e.target as HTMLInputElement;
+  if (name !== 'entrega' && name !== 'barrio') return;
+  datosEnvio.hidden = entrega() !== 'envio';
   pintarBoleto();
+  anunciar(`${entrega() === 'envio' ? `Envío ${pesos(costoEnvio())}` : 'Retirás sin cargo'}. Total ${pesos(total())}.`);
 });
 
-function marcar(campo: HTMLInputElement, error: HTMLElement, mal: boolean) {
-  campo.setAttribute('aria-invalid', String(mal));
+// El error se asocia al campo solo mientras está a la vista: si no, el lector lo lee siempre
+function marcar(c: HTMLInputElement, mal: boolean) {
+  const error = $('#error-' + c.id)!;
+  const ayuda = $('#ayuda-' + c.id);
   error.hidden = !mal;
+  if (mal) c.setAttribute('aria-invalid', 'true');
+  else c.removeAttribute('aria-invalid');
+  const refs = [mal && error.id, ayuda?.id].filter(Boolean).join(' ');
+  if (refs) c.setAttribute('aria-describedby', refs);
+  else c.removeAttribute('aria-describedby');
+}
+
+function mensaje() {
+  const texto = (id: string) => campo(id).value.trim();
+  const { abierto, abre } = estadoServicio();
+  const nota = texto('nota');
+  return [
+    `¡Hola Guaso! Soy ${texto('nombre')}. Quiero pedir:`,
+    ...Object.entries(cantidades).map(([id, n]) => {
+      const it = datos.catalogo[id];
+      return `• ${n} × ${it.nombre} (${pesos(it.precio * n)})`;
+    }),
+    '',
+    entrega() === 'envio'
+      ? `Envío a ${texto('direccion')}, ${destino().nombre} (${pesos(costoEnvio())})`
+      : 'Paso a retirar por el local',
+    `*Total: ${pesos(total())}* · Pago: ${campo<HTMLSelectElement>('pago').value}`,
+    ...(nota ? [`Aclaraciones: ${nota}`] : []),
+    ...(!abierto && abre ? [`Es para cuando abran, ${abre}`] : []),
+    `Boleto N.º ${serie}`,
+  ].join('\n');
 }
 
 form.addEventListener('submit', (e) => {
   e.preventDefault();
-  const nombre = $<HTMLInputElement>('#nombre')!;
-  const direccion = $<HTMLInputElement>('#direccion')!;
-  const faltaNombre = nombre.value.trim() === '';
-  const faltaDireccion = entrega() === 'envio' && direccion.value.trim() === '';
+  const nombre = campo('nombre');
+  const direccion = campo('direccion');
   const sinItems = unidades() === 0;
-  marcar(nombre, $('#error-nombre')!, faltaNombre);
-  marcar(direccion, $('#error-direccion')!, faltaDireccion);
+  marcar(nombre, nombre.value.trim() === '');
+  marcar(direccion, entrega() === 'envio' && direccion.value.trim() === '');
   $('#error-items')!.hidden = !sinItems;
   if (sinItems) return;
-  if (faltaDireccion) return direccion.focus();
-  if (faltaNombre) return nombre.focus();
+  const mal = $<HTMLInputElement>('[aria-invalid="true"]', form);
+  if (mal) return mal.focus();
 
-  const renglones = Object.entries(cantidades).map(([id, n]) => {
-    const it = datos.catalogo[id];
-    return `• ${n} × ${it.nombre} (${pesos(it.precio * n)})`;
-  });
-  const sub = subtotal();
-  const env = costoEnvio();
-  const barrio = datos.recorrido.find((p) => p.id === selBarrio.value);
-  const nota = ($<HTMLTextAreaElement>('#nota')!.value || '').trim();
-  const pago = $<HTMLSelectElement>('#pago')!.value;
-  const texto = [
-    `¡Hola Guaso! Soy ${nombre.value.trim()}. Quiero pedir:`,
-    ...renglones,
-    '',
-    entrega() === 'envio'
-      ? `Envío a ${direccion.value.trim()}, ${barrio?.nombre} (${pesos(env)})`
-      : 'Paso a retirar por el local',
-    `Total: ${pesos(sub + env)} · Pago: ${pago}`,
-    nota ? `Aclaraciones: ${nota}` : '',
-    `Boleto N.º ${$('#serie')!.textContent}`,
-  ]
-    .filter((l, i, a) => l !== '' || a[i - 1] !== '')
-    .join('\n');
-  window.open(`https://wa.me/${datos.whatsapp}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+  const enlace = `https://wa.me/${datos.whatsapp}?text=${encodeURIComponent(mensaje())}`;
+  // Si el navegador bloquea la ventana (pasa dentro de Instagram), queda el enlace a mano
+  $<HTMLAnchorElement>('#mandado-enlace')!.href = enlace;
+  mandado.hidden = false;
+  window.open(enlace, '_blank', 'noopener');
+});
+
+$('#vaciar')!.addEventListener('click', () => {
+  const ids = Object.keys(cantidades);
+  cantidades = {};
+  serie = nuevaSerie();
+  $('#serie')!.textContent = serie;
+  campo('nota').value = '';
+  mandado.hidden = true;
+  guardar();
+  ids.forEach((id) => pintarControl(id, false));
+  pintarBoleto();
+  pintarBarra(false);
+  anunciar('Boleto vacío. Gracias por tu pedido.');
+  $('a', vacio)!.focus();
 });
 
 for (const id of ['nombre', 'direccion']) {
-  $<HTMLInputElement>('#' + id)!.addEventListener('input', (e) => {
+  campo(id).addEventListener('input', (e) => {
     const c = e.target as HTMLInputElement;
-    if (c.getAttribute('aria-invalid') === 'true' && c.value.trim()) marcar(c, $('#error-' + id)!, false);
+    if (c.hasAttribute('aria-invalid') && c.value.trim()) marcar(c, false);
   });
 }
 
 /* ---------------- Arranque ---------------- */
 
+$('#serie')!.textContent = serie;
 datosEnvio.hidden = entrega() !== 'envio';
 pintar();
 arrancado = true;

@@ -4,7 +4,7 @@
 
 @font-face {
   font-family: 'Big Shoulders';
-  src: url('/fonts/big-shoulders.woff2') format('woff2-variations');
+  src: url('../assets/fonts/big-shoulders.woff2') format('woff2-variations');
   font-weight: 100 900;
   font-display: swap;
   unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A,
@@ -12,11 +12,29 @@
 }
 @font-face {
   font-family: 'Sofia Sans';
-  src: url('/fonts/sofia-sans.woff2') format('woff2-variations');
+  src: url('../assets/fonts/sofia-sans.woff2') format('woff2-variations');
   font-weight: 1 1000;
   font-display: swap;
   unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A,
     U+201C-201E, U+2022, U+2026, U+20AC, U+2122, U+2212;
+}
+
+/* Respaldos con las medidas de las fuentes propias: al llegar la definitiva, nada se corre de lugar */
+@font-face {
+  font-family: 'Big Shoulders respaldo';
+  src: local('Arial Bold'), local('Arial'), local('Roboto Bold'), local('Roboto'), local('Liberation Sans Bold');
+  size-adjust: 68%;
+  ascent-override: 145.5%;
+  descent-override: 30.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Sofia Sans respaldo';
+  src: local('Arial'), local('Roboto'), local('Liberation Sans');
+  size-adjust: 93%;
+  ascent-override: 96.8%;
+  descent-override: 32.3%;
+  line-gap-override: 0%;
 }
 
 :root {
@@ -42,8 +60,8 @@
   /* Rodillo */
   --rodillo: #0d0f0e;
 
-  --display: 'Big Shoulders', 'Arial Narrow', sans-serif;
-  --texto: 'Sofia Sans', system-ui, sans-serif;
+  --display: 'Big Shoulders', 'Big Shoulders respaldo', 'Arial Narrow', sans-serif;
+  --texto: 'Sofia Sans', 'Sofia Sans respaldo', system-ui, sans-serif;
 
   --ancho: 76rem;
   --margen: clamp(1rem, 4vw, 2.5rem);
@@ -65,7 +83,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
-  scroll-padding-top: 1rem;
+  scroll-padding-block: 1rem 6rem;
 }
 
 body {
@@ -576,11 +594,19 @@ textarea {
 .contador button:hover {
   background: rgb(255 255 255 / 0.14);
 }
+.contador button[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+html:not(.js) .sumar,
+html:not(.js) .boleto {
+  display: none;
+}
 .contador button svg {
   width: 1.05rem;
   height: 1.05rem;
 }
-.contador output {
+.contador .cantidad {
   min-width: 1.6rem;
   text-align: center;
   font-family: var(--display);
@@ -603,6 +629,7 @@ textarea {
 }
 .ventanilla-marco {
   position: relative;
+  isolation: isolate;
   aspect-ratio: 1 / 1;
   border-radius: var(--radio-ventanilla);
   overflow: hidden;
@@ -1051,6 +1078,11 @@ textarea {
   font-size: 0.85rem;
   color: var(--tinta-suave);
 }
+.boleto-cabeza .boleto-serie span {
+  display: inline;
+  font-size: inherit;
+  color: inherit;
+}
 .boleto-serie {
   white-space: nowrap;
   font-family: var(--display);
@@ -1088,19 +1120,26 @@ textarea {
   min-width: 5.5rem;
   text-align: right;
 }
-.boleto-items .contador {
-  min-height: 2.5rem;
-}
-.boleto-items .contador button {
-  width: 2.5rem;
-  height: 2.5rem;
-}
 .boleto-vacio {
   padding: 1.5rem 0;
   color: var(--tinta-suave);
 }
 .boleto-vacio a {
   color: var(--rojo-hondo);
+  font-weight: 700;
+}
+
+.boleto-mas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  font-size: 0.95rem;
+}
+.boleto-mas a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--verde);
   font-weight: 700;
 }
 
@@ -1256,7 +1295,8 @@ textarea {
   height: 1.4rem;
 }
 .boleto-aviso {
-  margin-top: 0.75rem;
+  margin-top: -0.35rem;
+  text-wrap: balance;
   font-size: 0.875rem;
   color: var(--tinta-suave);
   text-align: center;
@@ -1264,6 +1304,31 @@ textarea {
 .boleto-aviso[data-tono='cerrado'] {
   color: var(--rojo-hondo);
   font-weight: 700;
+}
+
+.opcional {
+  font-weight: 500;
+  color: var(--tinta-suave);
+}
+.mandado {
+  padding: 0.9rem 1rem 0.35rem;
+  border: 2px dashed var(--linea-papel);
+  border-radius: 0.5rem;
+  font-size: 0.95rem;
+}
+.mandado a {
+  color: var(--rojo-hondo);
+  font-weight: 700;
+}
+.vaciar {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
 }
 
 /* La perforación al sumar */
@@ -1407,7 +1472,7 @@ textarea {
 .boleto-items li.imprime {
   animation: imprime 700ms var(--salida);
 }
-.contador output.salta,
+.contador .cantidad.salta,
 .boleto-items .precio.salta,
 #total.salta {
   display: inline-block;
@@ -1606,25 +1671,66 @@ textarea {
 }
 
 
+@media (min-width: 60.01rem) {
+  .boleto-intro {
+    position: sticky;
+    top: 2rem;
+  }
+}
+
 @media (max-width: 60rem) {
+  /* La ventanilla viaja pegada arriba mientras pasan las chapas: ocupa todas las filas de la
+     grilla y la primera fila le guarda el lugar. */
   .parada-grilla {
+    --alto-ventanilla: min((100vw - 2 * var(--margen)) * 0.4, 14rem);
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       'ventanilla'
       'titulo'
       'chapas';
-    grid-template-rows: auto;
+    grid-template-rows: var(--alto-ventanilla) auto auto;
     gap: 1.5rem;
   }
   .ventanilla {
-    position: relative;
-    top: 0;
+    grid-area: 1 / 1 / -1 / -1;
+    position: sticky;
+    top: 0.9rem;
+    z-index: 5;
+  }
+  .ventanilla::before {
+    /* tapa las chapas que pasan por detrás */
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -0.9rem calc(-1 * var(--margen)) -1rem;
+    background: var(--verde);
   }
   .ventanilla-marco {
-    aspect-ratio: 5 / 2;
+    aspect-ratio: auto;
+    height: var(--alto-ventanilla);
+    box-shadow:
+      0 0 0 6px var(--rodillo),
+      0 0 0 8px var(--cromo);
   }
   .ventanilla figcaption {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 0.6rem;
+    margin: 0;
+    padding: 0.35rem 0.6rem;
+    border-radius: 0.4rem;
+    background: var(--rodillo);
+  }
+  .ventanilla figcaption strong {
+    font-size: 1.05rem;
+    line-height: 1;
+    letter-spacing: 0.02em;
+  }
+  .ventanilla figcaption .marca-demo {
     display: none;
+  }
+  .chapa :is(button, a) {
+    scroll-margin-top: calc(var(--alto-ventanilla) + 3rem);
   }
   .ramal-grilla,
   .servicio-grilla,
@@ -1722,7 +1828,14 @@ textarea {
     margin-inline: -0.25rem;
     padding-inline: 0.25rem;
   }
+  .cartel-nav {
+    padding-top: 0;
+    margin-bottom: -0.4rem;
+  }
   .cartel-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
     white-space: nowrap;
     font-size: 0.85rem;
   }
@@ -1784,6 +1897,14 @@ textarea {
   }
   .pie-grilla {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Pantallas bajas (celular acostado): la ventanilla no puede quedarse con media pantalla */
+@media (max-width: 60rem) and (max-height: 32rem) {
+  .ventanilla {
+    position: relative;
+    top: 0;
   }
 }
 
@@ -1852,7 +1973,7 @@ textarea {
   .boleto-items li.imprime {
     animation: destello 900ms ease;
   }
-  .contador output.salta,
+  .contador .cantidad.salta,
   .boleto-items .precio.salta,
   #total.salta,
   .barra-cuenta span.salta {
